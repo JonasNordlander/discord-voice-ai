@@ -26,7 +26,7 @@ export async function synthesize(text: string): Promise<Buffer> {
     model: config.speech.ttsModel,
     input: text,
     voice: config.speech.ttsVoice,
-    response_format: 'mp3',
+    response_format: groq ? 'wav' : 'mp3',
     speed: 1.0,
   }, {
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
