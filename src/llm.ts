@@ -178,7 +178,7 @@ async function openaiChatStream(system: string, messages: ChatMessage[], onText:
   const finalMessages = system ? [{ role: 'system', content: system }, ...messages] : messages;
   const res = await axios.post(
     `${config.openai.baseUrl}/chat/completions`,
-    { model: config.openai.model, messages: finalMessages, stream: true },
+    { model: config.provider === 'groq' ? config.groq.model : config.openai.model, messages: finalMessages, stream: true },
     { headers: openaiHeaders(), responseType: 'stream', signal },
   );
   let full = '';
