@@ -437,7 +437,7 @@ async function sendToLLM(transcription: string, userId: string, conn: VoiceConne
   // so the bot starts talking before the full reply is generated.
   const speak = (sentence: string) => {
     if (!spoke) { playSound(conn, 'result'); spoke = true; }
-    void enqueueSpeech(sentence, conn);
+    for (const chunk of chunkForSpeech(sentence)) void enqueueSpeech(chunk, conn);
   };
 
   const abort = new AbortController();
