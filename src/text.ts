@@ -17,20 +17,21 @@ export function splitMessage(message: string, limit = 2000): string[] {
 
 // Chunk a full block of text into speakable pieces — split on sentence-ending
 // punctuation, falling back to a word cap for very long run-on sentences.
-export function chunkForSpeech(text: string, maxWords = 60): string[] {
-  const words = text.split(' ');
+export function chunkForSpeech(text: string, maxWords = 60, maxChars = 180): string[] {
+  const words = text.trim().split(/\\s+/).filter(Boolean);
   const punctuation = ['.', '!', '?', ';', ':'];
   const chunks: string[] = [];
-
   for (let i = 0; i < words.length;) {
-    let end = Math.min(i + maxWords, words.length);
-    if (end < words.length) {
-      let lastPunct = -1;
-      for (let j = i; j < end; j++) {
-        if (punctuation.includes(words[j].slice(-1))) lastPunct = j;
-      }
-      if (lastPunct !== -1) end = lastPunct + 1;
+    let end = i;
+    let length = 0;
+    while (end < words.length && end - i < maxWords) {
+      const nextLength = length + (end > i ? 1 : 0) + words[end].length;
+      if (end > i && nextLength > maxChars) break;
+      length = nextLength;
+      end += 1;
+      if (punctuation.includes(words[end - 1].slice(-1)) && end - i >= 4) break;
     }
+    if (end === i) end += 1;
     chunks.push(words.slice(i, end).join(' '));
     i = end;
   }
