@@ -4,7 +4,7 @@
 
 import 'dotenv/config';
 
-export type Provider = 'openai' | 'anthropic';
+export type Provider = 'openai' | 'anthropic' | 'groq';
 
 const DEFAULT_SYSTEM_PROMPT =
   'You are a helpful, friendly assistant. If you do not know the answer, just say so.';
@@ -56,6 +56,11 @@ export const config = {
     baseUrl: str('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
     model: str('OPENAI_MODEL', 'gpt-4o-mini'),
   },
+  groq: {
+    apiKey: process.env.GROQ_API_KEY ?? '',
+    baseUrl: str('GROQ_BASE_URL', 'https://api.groq.com/openai/v1'),
+    model: str('GROQ_MODEL', 'openai/gpt-oss-20b'),
+  },
   anthropic: {
     apiKey: process.env.ANTHROPIC_API_KEY ?? '',
     baseUrl: str('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
@@ -64,9 +69,9 @@ export const config = {
     maxTokens: int('ANTHROPIC_MAX_TOKENS', 1024),
   },
   speech: {
-    sttModel: str('STT_MODEL', 'whisper-1'),
-    ttsModel: str('TTS_MODEL', 'tts-1'),
-    ttsVoice: str('TTS_VOICE', 'alloy'),
+    sttModel: str('STT_MODEL', process.env.LLM_PROVIDER?.toLowerCase() === 'groq' ? 'whisper-large-v3-turbo' : 'whisper-1'),
+    ttsModel: str('TTS_MODEL', process.env.LLM_PROVIDER?.toLowerCase() === 'groq' ? 'canopylabs/orpheus-v1-english' : 'tts-1'),
+    ttsVoice: str('TTS_VOICE', process.env.LLM_PROVIDER?.toLowerCase() === 'groq' ? 'troy' : 'alloy'),
   },
   triggers: list('BOT_TRIGGERS', 'Assistant,Bot'),
   stopWords: list('STOP_WORDS', 'stop'),
@@ -100,12 +105,17 @@ export function validateConfig(): void {
   if (config.provider === 'openai' && !config.openai.apiKey) {
     throw new Error('LLM_PROVIDER=openai but OPENAI_API_KEY is not set.');
   }
+  if (config.provider === 'groq' && !config.groq.apiKey) {
+    throw new Error('LLM_PROVIDER=groq but GROQ_API_KEY is not set.');
+  }
+  if (!['openai', 'anthropic', 'groq'].includes(config.provider)) {
+    throw new Error(`Unsupported LLM_PROVIDER: ${config.provider}`);
+  }
 }
 
-// Voice always needs OpenAI for STT/TTS; warn (don't crash) if the key is absent.
+// Speech uses the selected provider's API credentials.
 export function speechConfigWarning(): string | null {
-  if (!config.openai.apiKey) {
-    return 'OPENAI_API_KEY is not set, so voice transcription and speech will fail.';
-  }
+  if (config.provider === 'groq' && !config.groq.apiKey) return 'GROQ_API_KEY is not set, so voice transcription and speech will fail.';
+  if (config.provider !== 'groq' && !config.openai.apiKey) return 'OPENAI_API_KEY is not set, so voice transcription and speech will fail.';
   return null;
 }
