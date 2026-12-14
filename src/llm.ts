@@ -17,8 +17,9 @@ export interface ChatMessage {
 }
 
 function openaiHeaders() {
+  const apiKey = config.provider === 'groq' ? config.groq.apiKey : config.openai.apiKey;
   return {
-    Authorization: `Bearer ${config.openai.apiKey}`,
+    Authorization: `Bearer ${apiKey}`,
     'Content-Type': 'application/json',
   };
 }
@@ -74,7 +75,7 @@ async function openaiChat(system: string, messages: ChatMessage[]): Promise<stri
   const finalMessages = system ? [{ role: 'system', content: system }, ...messages] : messages;
   const res = await axios.post(
     `${config.openai.baseUrl}/chat/completions`,
-    { model: config.openai.model, messages: finalMessages },
+    { model: config.provider === 'groq' ? config.groq.model : config.openai.model, messages: finalMessages },
     { headers: openaiHeaders() },
   );
   return res.data.choices[0].message.content;
@@ -229,7 +230,8 @@ export async function chatStream(system: string, messages: ChatMessage[], onText
 
 export async function vision(system: string, prompt: string, imageUrl: string): Promise<string> {
   if (config.provider === 'anthropic') return anthropicVision(system, prompt, imageUrl);
+  if (config.provider === 'groq') throw new Error('Image understanding is not enabled for the configured Groq text model.');
   return openaiVision(system, prompt, imageUrl);
 }
 
-export const activeModel = config.provider === 'anthropic' ? config.anthropic.model : config.openai.model;
+export const activeModel = config.provider === 'anthropic' ? config.anthropic.model : config.provider === 'groq' ? config.groq.model : config.openai.model;
