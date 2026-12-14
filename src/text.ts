@@ -18,7 +18,7 @@ export function splitMessage(message: string, limit = 2000): string[] {
 // Chunk a full block of text into speakable pieces — split on sentence-ending
 // punctuation, falling back to a word cap for very long run-on sentences.
 export function chunkForSpeech(text: string, maxWords = 60, maxChars = 180): string[] {
-  const words = text.trim().split(/\\s+/).filter(Boolean);
+  const words = text.trim().split(/\s+/).filter(Boolean);
   const punctuation = ['.', '!', '?', ';', ':'];
   const chunks: string[] = [];
   for (let i = 0; i < words.length;) {
